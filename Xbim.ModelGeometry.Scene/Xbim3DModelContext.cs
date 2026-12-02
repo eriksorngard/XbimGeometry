@@ -1244,6 +1244,7 @@ namespace Xbim.ModelGeometry.Scene
 
                                             break;
 
+                                        case IIfcBooleanClippingResult:
                                         case Ifc4x3.GeometryResource.IfcGradientCurve:
                                         case IIfcSolidModel:
                                         case IIfcTessellatedItem:
@@ -1305,6 +1306,7 @@ namespace Xbim.ModelGeometry.Scene
 
                                 break;
 
+                            case IIfcBooleanClippingResult:
                             case Ifc4x3.GeometryResource.IfcGradientCurve:
                             case IIfcSolidModel:
                             case IIfcTessellatedItem:
