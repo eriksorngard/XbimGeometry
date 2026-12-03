@@ -29,7 +29,7 @@ public class CustomerFileCurvesAndPointsTests
     ////[InlineData("StikkrenneTestAH.ifc", 1, 0)]
     [InlineData("C_OMS_FM_GEN_DRE_1100_Sporv prosjektert anlegg.ifc", 23, 6)]
     ////[InlineData("P7_V32_f_c-veg_Vegmodeller-ifc4x3.ifc", 286, 0)]
-    ////[InlineData("20200270_Bygg21_LARK.ifc", 0, 0)]
+    ////[InlineData("ARK_Kiwi Sandved_Rev11.ifc", 316, 0)]
     public void GetCurvesAndPoints_FromModel_CountsAreAsExpected(string fileName, int expectedCurveCount, int expectedPointCount)
     {
         var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), fileName);
