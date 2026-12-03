@@ -33,6 +33,16 @@ namespace Xbim.Geometry.Engine.Tests
             AssertPoint(Point(result, 48).Point, (95, 205, 15));
             AssertPoint(Point(result, 50).Point, (96, 203, 10)); // from a 'Point' representation
 
+            Assert.True(Curve(result, 41).Is3D);
+            Assert.False(Curve(result, 45).Is3D);
+            Assert.True(Point(result, 48).Is3D);
+            Assert.False(Point(result, 50).Is3D);
+
+            Assert.Equal("Annotation", Curve(result, 41).RepresentationIdentifier);
+            Assert.Equal("Annotation", Curve(result, 45).RepresentationIdentifier);
+            Assert.Equal("Annotation", Point(result, 48).RepresentationIdentifier);
+            Assert.Equal("Reference", Point(result, 50).RepresentationIdentifier);
+
             Assert.All(result.Curves, c => Assert.Equal(20, c.ProductLabel));
             Assert.All(result.Curves, c => Assert.Equal(10, c.ContextLabel));
             Assert.Equal(2, result.CurvesOf(20).Count());
@@ -65,6 +75,8 @@ namespace Xbim.Geometry.Engine.Tests
             // x axis (0,1) scaled by 2, y axis (-1,0) scaled by 3, moved by (5,5)
             var curve = Single(result.CurvesOf(400));
             Assert.Equal(44, curve.RepresentationItemLabel);
+            Assert.False(curve.Is3D); // the 3D mapping and placement do not make a 2D curve 3D
+            Assert.All(result.Curves.Where(c => c.RepresentationItemLabel == 23), c => Assert.True(c.Is3D));
             AssertPoints(curve.Vertices,(5, 5, 0), (5, 7, 0), (2, 7, 0));
         }
 
@@ -78,6 +90,9 @@ namespace Xbim.Geometry.Engine.Tests
             AssertPoints(Curve(result, 30).Vertices, (10, 20, 30), (11, 20, 30), (11, 21, 31));
             AssertPoints(Curve(result, 40).Vertices, (10, 21, 30), (11, 21, 30), (10, 20, 30));
             Assert.DoesNotContain(result.Curves, c => c.RepresentationItemLabel == 50);
+
+            Assert.True(Curve(result, 30).Is3D);  // IfcCartesianPointList3D
+            Assert.False(Curve(result, 40).Is3D); // IfcCartesianPointList2D
         }
 
         [Fact]

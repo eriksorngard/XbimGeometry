@@ -14,11 +14,13 @@ namespace Xbim.ModelGeometry.Scene
     /// </remarks>
     public sealed class XbimCurveInstance
     {
-        public XbimCurveInstance(int productLabel, int representationItemLabel, int contextLabel, IReadOnlyList<XbimPoint3D> vertices)
+        public XbimCurveInstance(int productLabel, int representationItemLabel, int contextLabel, string representationIdentifier, bool is3D, IReadOnlyList<XbimPoint3D> vertices)
         {
             ProductLabel = productLabel;
             RepresentationItemLabel = representationItemLabel;
             ContextLabel = contextLabel;
+            RepresentationIdentifier = representationIdentifier ?? string.Empty;
+            Is3D = is3D;
             Vertices = vertices ?? throw new ArgumentNullException(nameof(vertices));
         }
 
@@ -33,6 +35,19 @@ namespace Xbim.ModelGeometry.Scene
         /// or 0 when the representation has no context.
         /// </summary>
         public int ContextLabel { get; }
+
+        /// <summary>
+        /// The <c>RepresentationIdentifier</c> of the product's own representation, e.g. <c>Axis</c>, <c>FootPrint</c>,
+        /// <c>Annotation</c> or <c>Body</c>; empty when the representation has none.
+        /// </summary>
+        public string RepresentationIdentifier { get; }
+
+        /// <summary>
+        /// <c>true</c> when every source coordinate of the curve has a Z value.
+        /// <c>false</c> for 2D curves: their Z is 0 in the local coordinate system, so the height in
+        /// <see cref="Vertices"/> comes from the product placement (and any mapping transform), not from the design.
+        /// </summary>
+        public bool Is3D { get; }
 
         /// <summary>
         /// The curve's vertices with product placement and any mapping transforms applied,
