@@ -26,8 +26,8 @@ namespace Xbim.Geometry.Engine.Tests
 
             // Placement: local (x,y,z) -> world (100-y, 200+x, 10+z)
             Assert.Equal(2, result.Curves.Count);
-            AssertPoints(Curve(result, 41).Points, (100, 200, 10), (100, 201, 10), (99, 201, 11));
-            AssertPoints(Curve(result, 45).Points, (100, 200, 10), (100, 202, 10)); // 2D: Z = 0 before placement
+            AssertPoints(Curve(result, 41).Vertices, (100, 200, 10), (100, 201, 10), (99, 201, 11));
+            AssertPoints(Curve(result, 45).Vertices, (100, 200, 10), (100, 202, 10)); // 2D: Z = 0 before placement
 
             Assert.Equal(2, result.Points.Count);
             AssertPoint(Point(result, 48).Point, (95, 205, 15));
@@ -47,9 +47,9 @@ namespace Xbim.Geometry.Engine.Tests
             // Polyline #23 is used by products A, B and C (C through a nested map); #44 by D.
             Assert.Equal(3, result.Curves.Count(c => c.RepresentationItemLabel == 23));
 
-            AssertPoints(Single(result.CurvesOf(100)).Points, (0, 0, 5), (1, 0, 5), (1, 2, 5));
-            AssertPoints(Single(result.CurvesOf(200)).Points, (1003, 0, 0), (1003, 1, 0), (1001, 1, 0));
-            AssertPoints(Single(result.CurvesOf(300)).Points, (0, 100, 7), (1, 100, 7), (1, 102, 7));
+            AssertPoints(Single(result.CurvesOf(100)).Vertices, (0, 0, 5), (1, 0, 5), (1, 2, 5));
+            AssertPoints(Single(result.CurvesOf(200)).Vertices, (1003, 0, 0), (1003, 1, 0), (1001, 1, 0));
+            AssertPoints(Single(result.CurvesOf(300)).Vertices, (0, 100, 7), (1, 100, 7), (1, 102, 7));
 
             Assert.Equal(3, result.Points.Count);
             AssertPoint(Single(result.PointsOf(100)).Point, (0, 0, 6));
@@ -65,7 +65,7 @@ namespace Xbim.Geometry.Engine.Tests
             // x axis (0,1) scaled by 2, y axis (-1,0) scaled by 3, moved by (5,5)
             var curve = Single(result.CurvesOf(400));
             Assert.Equal(44, curve.RepresentationItemLabel);
-            AssertPoints(curve.Points, (5, 5, 0), (5, 7, 0), (2, 7, 0));
+            AssertPoints(curve.Vertices,(5, 5, 0), (5, 7, 0), (2, 7, 0));
         }
 
         [Fact]
@@ -75,8 +75,8 @@ namespace Xbim.Geometry.Engine.Tests
 
             // Placement: + (10,20,30)
             Assert.Equal(2, result.Curves.Count);
-            AssertPoints(Curve(result, 30).Points, (10, 20, 30), (11, 20, 30), (11, 21, 31));
-            AssertPoints(Curve(result, 40).Points, (10, 21, 30), (11, 21, 30), (10, 20, 30));
+            AssertPoints(Curve(result, 30).Vertices, (10, 20, 30), (11, 20, 30), (11, 21, 31));
+            AssertPoints(Curve(result, 40).Vertices, (10, 21, 30), (11, 21, 30), (10, 20, 30));
             Assert.DoesNotContain(result.Curves, c => c.RepresentationItemLabel == 50);
         }
 

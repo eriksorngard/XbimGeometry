@@ -739,7 +739,8 @@ namespace Xbim.ModelGeometry.Scene
         /// </para>
         /// <para>
         /// Vertices are in the same frame as the shape instances written by <see cref="CreateContext()"/> when called with the
-        /// same <paramref name="adjustWcs"/>. 2D coordinates get Z = 0 before the placement is applied.
+        /// same <paramref name="adjustWcs"/>, and in model length units: no unit conversion is applied
+        /// (see <c>IModel.ModelFactors.LengthToMetresConversionFactor</c>). 2D coordinates get Z = 0 before the placement is applied.
         /// Representations are not filtered by the context of this <see cref="Xbim3DModelContext"/>; use
         /// <see cref="XbimCurveInstance.ContextLabel"/> to filter.
         /// </para>
