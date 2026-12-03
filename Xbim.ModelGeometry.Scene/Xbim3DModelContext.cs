@@ -727,6 +727,39 @@ namespace Xbim.ModelGeometry.Scene
             get { return _model; }
         }
 
+        /// <summary>
+        /// Extracts the curves and points found in product representations, without meshing.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// Supports <c>IfcPolyline</c>, <c>IfcIndexedPolyCurve</c> (line segments only) and <c>IfcCartesianPoint</c>,
+        /// directly or inside <c>IfcGeometricSet</c>/<c>IfcGeometricCurveSet</c> and (nested) <c>IfcMappedItem</c>s,
+        /// in representations of type Curve, Curve2D, Curve3D, Annotation2D, GeometricSet, GeometricCurveSet, Point or MappedRepresentation.
+        /// Other curve types are skipped.
+        /// </para>
+        /// <para>
+        /// Vertices are in the same frame as the shape instances written by <see cref="CreateContext()"/> when called with the
+        /// same <paramref name="adjustWcs"/>. 2D coordinates get Z = 0 before the placement is applied.
+        /// Representations are not filtered by the context of this <see cref="Xbim3DModelContext"/>; use
+        /// <see cref="XbimCurveInstance.ContextLabel"/> to filter.
+        /// </para>
+        /// <para>This method does not require <see cref="CreateContext()"/> to have been called.</para>
+        /// </remarks>
+        /// <param name="adjustWcs">When <c>true</c> adjusts for World Coordinate System placement</param>
+        public XbimCurvesAndPoints CreateCurvesAndPoints(bool adjustWcs = true)
+        {
+            if (Engine == null)
+            {
+                _logger.LogWarning("No model engine found. Returning no curves or points.");
+                return XbimCurvesAndPoints.Empty;
+            }
+
+            _logger.LogTrace("Starting extraction of curves and points");
+            var result = new CurveAndPointExtractor(_model, Engine, _logger).Extract(adjustWcs);
+            _logger.LogTrace("Finished extraction of {curveCount} curves and {pointCount} points", result.Curves.Count, result.Points.Count);
+            return result;
+        }
+
         /// <summary>Creates a 3D graphical representation of the model using the Geometry Engine</summary>
         /// <returns></returns>
         public bool CreateContext()

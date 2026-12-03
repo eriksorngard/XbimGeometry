@@ -1,0 +1,39 @@
+ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');
+FILE_NAME('PolylineInCurveSet.ifc','2026-12-03T00:00:00',(''),(''),'Hand written test file','','');
+FILE_SCHEMA(('IFC4'));
+ENDSEC;
+DATA;
+/* One annotation, placed at (100,200,10) and rotated 90 degrees about Z: local (x,y,z) -> world (100-y, 200+x, 10+z). */
+#1=IFCPROJECT('0YvctVUKr0kugbFTf53O9L',$,'CurvesAndPoints',$,$,$,$,(#10),#2);
+#2=IFCUNITASSIGNMENT((#3));
+#3=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);
+#10=IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,#11,$);
+#11=IFCAXIS2PLACEMENT3D(#12,$,$);
+#12=IFCCARTESIANPOINT((0.,0.,0.));
+#20=IFCANNOTATION('2YvctVUKr0kugbFTf53O9A',$,'Curves',$,$,#21,#30);
+#21=IFCLOCALPLACEMENT($,#22);
+#22=IFCAXIS2PLACEMENT3D(#23,#24,#25);
+#23=IFCCARTESIANPOINT((100.,200.,10.));
+#24=IFCDIRECTION((0.,0.,1.));
+#25=IFCDIRECTION((0.,1.,0.));
+#30=IFCPRODUCTDEFINITIONSHAPE($,$,(#31,#32,#33));
+/* A 3D polyline and a 3D point in a curve set. */
+#31=IFCSHAPEREPRESENTATION(#10,'Annotation','GeometricCurveSet',(#40));
+#40=IFCGEOMETRICCURVESET((#41,#48));
+#41=IFCPOLYLINE((#42,#43,#44));
+#42=IFCCARTESIANPOINT((0.,0.,0.));
+#43=IFCCARTESIANPOINT((1.,0.,0.));
+#44=IFCCARTESIANPOINT((1.,1.,1.));
+#48=IFCCARTESIANPOINT((5.,5.,5.));
+/* A 2D polyline directly in a Curve2D representation. */
+#32=IFCSHAPEREPRESENTATION(#10,'Annotation','Curve2D',(#45));
+#45=IFCPOLYLINE((#46,#47));
+#46=IFCCARTESIANPOINT((0.,0.));
+#47=IFCCARTESIANPOINT((2.,0.));
+/* A 2D point directly in a Point representation. */
+#33=IFCSHAPEREPRESENTATION(#10,'Reference','Point',(#50));
+#50=IFCCARTESIANPOINT((3.,4.));
+ENDSEC;
+END-ISO-10303-21;

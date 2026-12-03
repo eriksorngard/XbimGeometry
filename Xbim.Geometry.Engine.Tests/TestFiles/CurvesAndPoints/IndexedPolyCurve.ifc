@@ -1,0 +1,31 @@
+ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');
+FILE_NAME('IndexedPolyCurve.ifc','2026-12-03T00:00:00',(''),(''),'Hand written test file','','');
+FILE_SCHEMA(('IFC4'));
+ENDSEC;
+DATA;
+/* One annotation at (10,20,30), no rotation. */
+#1=IFCPROJECT('0YvctVUKr0kugbFTf53O9N',$,'CurvesAndPoints',$,$,$,$,(#10),#2);
+#2=IFCUNITASSIGNMENT((#3));
+#3=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);
+#10=IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,#11,$);
+#11=IFCAXIS2PLACEMENT3D(#12,$,$);
+#12=IFCCARTESIANPOINT((0.,0.,0.));
+#20=IFCANNOTATION('2YvctVUKr0kugbFTf53O9B',$,'Indexed',$,$,#21,#23);
+#21=IFCLOCALPLACEMENT($,#22);
+#22=IFCAXIS2PLACEMENT3D(#24,$,$);
+#24=IFCCARTESIANPOINT((10.,20.,30.));
+#23=IFCPRODUCTDEFINITIONSHAPE($,$,(#25));
+#25=IFCSHAPEREPRESENTATION(#10,'Annotation','Curve3D',(#30,#40,#50));
+/* No segments: all points in order. */
+#30=IFCINDEXEDPOLYCURVE(#31,$,.F.);
+#31=IFCCARTESIANPOINTLIST3D(((0.,0.,0.),(1.,0.,0.),(1.,1.,1.)));
+/* Line segments in a non-trivial order, sharing point 3: 4-3-1. */
+#40=IFCINDEXEDPOLYCURVE(#41,(IFCLINEINDEX((4,3)),IFCLINEINDEX((3,1))),.F.);
+#41=IFCCARTESIANPOINTLIST2D(((0.,0.),(1.,0.),(1.,1.),(0.,1.)));
+/* An arc segment: not supported yet, so the whole curve is skipped. */
+#50=IFCINDEXEDPOLYCURVE(#51,(IFCLINEINDEX((1,2)),IFCARCINDEX((2,3,4))),.F.);
+#51=IFCCARTESIANPOINTLIST2D(((0.,0.),(1.,0.),(2.,1.),(1.,2.)));
+ENDSEC;
+END-ISO-10303-21;
