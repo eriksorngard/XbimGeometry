@@ -74,7 +74,10 @@ namespace Xbim.ModelGeometry.Scene
                         continue;
 
                     placement ??= XbimPlacementTree.GetTransform(product, placementTree, _engine, _logger);
-                    var target = new Target(product.EntityLabel, representation.ContextOfItems?.EntityLabel ?? 0);
+                    var target = new Target(
+                        product.EntityLabel,
+                        representation.ContextOfItems?.EntityLabel ?? 0,
+                        representation.RepresentationIdentifier?.ToString() ?? string.Empty);
 
                     foreach (var item in representation.Items)
                         CollectItem(target, item, placement.Value, depth: 0);
@@ -105,16 +108,17 @@ namespace Xbim.ModelGeometry.Scene
                     return;
 
                 case IIfcPolyline polyline:
-                    AddCurve(target, polyline, ReadPolyline(polyline), transform);
+                    AddCurve(target, polyline, ReadPolyline(polyline, out var polylineIs3D), polylineIs3D, transform);
                     return;
 
                 case IIfcIndexedPolyCurve indexedPolyCurve:
-                    AddCurve(target, indexedPolyCurve, ReadIndexedPolyCurve(indexedPolyCurve), transform);
+                    AddCurve(target, indexedPolyCurve, ReadIndexedPolyCurve(indexedPolyCurve, out var indexedIs3D), indexedIs3D, transform);
                     return;
 
                 case IIfcCartesianPoint cartesianPoint:
-                    if (TryReadPoint(cartesianPoint, out var point))
-                        _points.Add(new XbimPointInstance(target.ProductLabel, cartesianPoint.EntityLabel, target.ContextLabel, XbimPoint3D.Multiply(point, transform)));
+                    if (TryReadPoint(cartesianPoint, out var point, out var pointIs3D))
+                        _points.Add(new XbimPointInstance(target.ProductLabel, cartesianPoint.EntityLabel, target.ContextLabel,
+                            target.RepresentationIdentifier, pointIs3D, XbimPoint3D.Multiply(point, transform)));
                     return;
 
                 case IIfcCurve curve:
@@ -153,7 +157,7 @@ namespace Xbim.ModelGeometry.Scene
                 CollectItem(target, item, combined, depth + 1);
         }
 
-        private void AddCurve(Target target, IIfcCurve curve, List<XbimPoint3D>? points, XbimMatrix3D transform)
+        private void AddCurve(Target target, IIfcCurve curve, List<XbimPoint3D>? points, bool is3D, XbimMatrix3D transform)
         {
             if (points == null)
                 return;
@@ -168,16 +172,20 @@ namespace Xbim.ModelGeometry.Scene
             for (var i = 0; i < points.Count; i++)
                 points[i] = XbimPoint3D.Multiply(points[i], transform);
 
-            _curves.Add(new XbimCurveInstance(target.ProductLabel, curve.EntityLabel, target.ContextLabel, points));
+            _curves.Add(new XbimCurveInstance(target.ProductLabel, curve.EntityLabel, target.ContextLabel,
+                target.RepresentationIdentifier, is3D, points));
         }
 
-        private List<XbimPoint3D>? ReadPolyline(IIfcPolyline polyline)
+        /// <summary>Reads a polyline; <paramref name="is3D"/> is <c>true</c> only when every point has a Z coordinate.</summary>
+        private List<XbimPoint3D>? ReadPolyline(IIfcPolyline polyline, out bool is3D)
         {
+            is3D = true;
             var points = new List<XbimPoint3D>(polyline.Points.Count);
             foreach (var cartesianPoint in polyline.Points)
             {
-                if (!TryReadPoint(cartesianPoint, out var point))
+                if (!TryReadPoint(cartesianPoint, out var point, out var pointIs3D))
                     return null;
+                is3D &= pointIs3D;
                 points.Add(point);
             }
             return points;
@@ -185,9 +193,11 @@ namespace Xbim.ModelGeometry.Scene
 
         /// <summary>
         /// Reads an <c>IfcIndexedPolyCurve</c> made of straight segments. Curves with arc segments are skipped for now.
+        /// <paramref name="is3D"/> is <c>true</c> only when every coordinate has a Z value.
         /// </summary>
-        private List<XbimPoint3D>? ReadIndexedPolyCurve(IIfcIndexedPolyCurve curve)
+        private List<XbimPoint3D>? ReadIndexedPolyCurve(IIfcIndexedPolyCurve curve, out bool is3D)
         {
+            is3D = true;
             var coordinates = curve.Points switch
             {
                 IIfcCartesianPointList2D list2D => list2D.CoordList,
@@ -205,6 +215,7 @@ namespace Xbim.ModelGeometry.Scene
                     _logger.LogWarning("Skipping IfcIndexedPolyCurve #{entityLabel}: its point list has a coordinate with fewer than two values", curve.EntityLabel);
                     return null;
                 }
+                is3D &= coordinate.Count > 2;
                 vertices.Add(new XbimPoint3D(coordinate[0], coordinate[1], coordinate.Count > 2 ? (double)coordinate[2] : 0.0));
             }
 
@@ -245,20 +256,23 @@ namespace Xbim.ModelGeometry.Scene
             return points;
         }
 
-        private bool TryReadPoint(IIfcCartesianPoint cartesianPoint, out XbimPoint3D point)
+        private bool TryReadPoint(IIfcCartesianPoint cartesianPoint, out XbimPoint3D point, out bool is3D)
         {
             switch (cartesianPoint.Coordinates.Count)
             {
                 case 2:
                     point = new XbimPoint3D(cartesianPoint.X, cartesianPoint.Y, 0.0);
+                    is3D = false;
                     return true;
                 case 3:
                     point = new XbimPoint3D(cartesianPoint.X, cartesianPoint.Y, cartesianPoint.Z);
+                    is3D = true;
                     return true;
                 default:
                     _logger.LogWarning("Skipping IfcCartesianPoint #{entityLabel}: it has {count} coordinates, expected 2 or 3",
                         cartesianPoint.EntityLabel, cartesianPoint.Coordinates.Count);
                     point = default;
+                    is3D = false;
                     return false;
             }
         }
@@ -297,14 +311,16 @@ namespace Xbim.ModelGeometry.Scene
 
         private readonly struct Target
         {
-            public Target(int productLabel, int contextLabel)
+            public Target(int productLabel, int contextLabel, string representationIdentifier)
             {
                 ProductLabel = productLabel;
                 ContextLabel = contextLabel;
+                RepresentationIdentifier = representationIdentifier;
             }
 
             public int ProductLabel { get; }
             public int ContextLabel { get; }
+            public string RepresentationIdentifier { get; }
         }
     }
 }
