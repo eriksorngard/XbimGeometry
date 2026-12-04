@@ -1,0 +1,37 @@
+ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('ViewDefinition [ReferenceView]'),'2;1');
+FILE_NAME('UnsupportedCurves.ifc','2026-12-04T00:00:00',(''),(''),'Hand written test file','','');
+FILE_SCHEMA(('IFC4'));
+ENDSEC;
+DATA;
+/* Curve types that are not supported yet, in 2D and 3D. Only the 3D ones are summarised at Debug level. */
+#1=IFCPROJECT('0YvctVUKr0kugbFTf53O9U',$,'CurvesAndPoints',$,$,$,$,(#10),#2);
+#2=IFCUNITASSIGNMENT((#3,#4));
+#3=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);
+#4=IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.);
+#10=IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,#11,$);
+#11=IFCAXIS2PLACEMENT3D(#12,$,$);
+#12=IFCCARTESIANPOINT((0.,0.,0.));
+#20=IFCANNOTATION('2YvctVUKr0kugbFTf53O9U',$,'Unsupported',$,$,#21,#23);
+#21=IFCLOCALPLACEMENT($,#11);
+#23=IFCPRODUCTDEFINITIONSHAPE($,$,(#25,#26));
+#25=IFCSHAPEREPRESENTATION(#10,'Annotation','GeometricSet',(#30,#60));
+#26=IFCSHAPEREPRESENTATION(#10,'Axis','Curve2D',(#40,#50));
+/* 3D: a circle positioned by an IfcAxis2Placement3D. */
+#30=IFCCIRCLE(#31,2.);
+#31=IFCAXIS2PLACEMENT3D(#32,$,$);
+#32=IFCCARTESIANPOINT((0.,0.,5.));
+/* 2D: an arc trimmed from a circle positioned by an IfcAxis2Placement2D. */
+#40=IFCTRIMMEDCURVE(#41,(IFCPARAMETERVALUE(0.)),(IFCPARAMETERVALUE(1.5)),.T.,.PARAMETER.);
+#41=IFCCIRCLE(#42,3.);
+#42=IFCAXIS2PLACEMENT2D(#43,$);
+#43=IFCCARTESIANPOINT((0.,0.));
+/* 2D: a composite curve of the 2D arc. */
+#50=IFCCOMPOSITECURVE((#51),.F.);
+#51=IFCCOMPOSITECURVESEGMENT(.CONTINUOUS.,.T.,#40);
+/* 3D: an indexed poly curve with an arc segment. */
+#60=IFCINDEXEDPOLYCURVE(#61,(IFCARCINDEX((1,2,3))),.F.);
+#61=IFCCARTESIANPOINTLIST3D(((0.,0.,0.),(1.,1.,0.),(2.,0.,0.)));
+ENDSEC;
+END-ISO-10303-21;
