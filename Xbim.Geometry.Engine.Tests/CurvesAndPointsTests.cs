@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xbim.Common.Geometry;
@@ -96,6 +97,30 @@ namespace Xbim.Geometry.Engine.Tests
         }
 
         [Fact]
+        public void Unsupported_curves_are_logged_at_Trace_and_only_3D_ones_are_summarised_at_Debug()
+        {
+            var logs = new List<(LogLevel Level, string Message)>();
+            using var loggerFactory = LoggerFactory.Create(builder => builder
+                .SetMinimumLevel(LogLevel.Trace)
+                .AddProvider(new CapturingLoggerProvider(logs)));
+            using var model = MemoryModel.OpenRead(@"TestFiles\CurvesAndPoints\UnsupportedCurves.ifc");
+            var context = new Xbim3DModelContext(model, loggerFactory, XGeometryEngineVersion.V6);
+
+            var result = context.CreateCurvesAndPoints(adjustWcs: false);
+
+            Assert.Empty(result.Curves);
+            var debug = Assert.Single(logs, log => log.Level == LogLevel.Debug && log.Message.StartsWith("Skipped"));
+            Assert.Equal("Skipped 2 unsupported 3D curves: IfcCircle (1), IfcIndexedPolyCurve with arc segments (1)", debug.Message);
+
+            var trace = logs.Where(log => log.Level == LogLevel.Trace && log.Message.StartsWith("Skipping unsupported")).Select(log => log.Message).ToList();
+            Assert.Equal(4, trace.Count);
+            Assert.Contains("Skipping unsupported 3D curve IfcCircle #30 in product #20", trace);
+            Assert.Contains("Skipping unsupported 2D curve IfcTrimmedCurve #40 in product #20", trace);
+            Assert.Contains("Skipping unsupported 2D curve IfcCompositeCurve #50 in product #20", trace);
+            Assert.Contains("Skipping unsupported 3D curve IfcIndexedPolyCurve with arc segments #60 in product #20", trace);
+        }
+
+        [Fact]
         public void CreateCurvesAndPoints_does_not_change_CreateContext()
         {
             using var model = MemoryModel.OpenRead(@"TestFiles\CurvesAndPoints\MappedPolylines.ifc");
@@ -134,6 +159,37 @@ namespace Xbim.Geometry.Engine.Tests
             Assert.Equal(expected.X, actual.X, Precision);
             Assert.Equal(expected.Y, actual.Y, Precision);
             Assert.Equal(expected.Z, actual.Z, Precision);
+        }
+
+        private sealed class CapturingLoggerProvider : ILoggerProvider
+        {
+            private readonly List<(LogLevel Level, string Message)> _logs;
+
+            public CapturingLoggerProvider(List<(LogLevel Level, string Message)> logs) => _logs = logs;
+
+            public ILogger CreateLogger(string categoryName) => new CapturingLogger(_logs);
+
+            public void Dispose()
+            {
+            }
+
+            private sealed class CapturingLogger : ILogger
+            {
+                private readonly List<(LogLevel Level, string Message)> _logs;
+
+                public CapturingLogger(List<(LogLevel Level, string Message)> logs) => _logs = logs;
+
+                public IDisposable? BeginScope<TState>(TState state)
+                    where TState : notnull => null;
+
+                public bool IsEnabled(LogLevel logLevel) => true;
+
+                public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+                {
+                    lock (_logs)
+                        _logs.Add((logLevel, formatter(state, exception)));
+                }
+            }
         }
     }
 }

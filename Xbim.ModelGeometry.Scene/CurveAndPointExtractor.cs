@@ -47,6 +47,9 @@ namespace Xbim.ModelGeometry.Scene
         private readonly List<XbimCurveInstance> _curves = new List<XbimCurveInstance>();
         private readonly List<XbimPointInstance> _points = new List<XbimPointInstance>();
 
+        /// <summary>Number of skipped unsupported 3D curves per type, reported once per extraction.</summary>
+        private readonly SortedDictionary<string, int> _skipped3DCurves = new SortedDictionary<string, int>(StringComparer.Ordinal);
+
         public CurveAndPointExtractor(IModel model, IXbimGeometryEngine engine, ILogger logger)
         {
             _model = model ?? throw new ArgumentNullException(nameof(model));
@@ -58,6 +61,7 @@ namespace Xbim.ModelGeometry.Scene
         {
             _curves.Clear();
             _points.Clear();
+            _skipped3DCurves.Clear();
 
             var placementTree = new XbimPlacementTree(_model, _engine, adjustWcs);
 
@@ -83,6 +87,11 @@ namespace Xbim.ModelGeometry.Scene
                         CollectItem(target, item, placement.Value, depth: 0);
                 }
             }
+
+            if (_skipped3DCurves.Count > 0)
+                _logger.LogDebug("Skipped {count} unsupported 3D curves: {curveTypes}",
+                    _skipped3DCurves.Values.Sum(),
+                    string.Join(", ", _skipped3DCurves.Select(skipped => $"{skipped.Key} ({skipped.Value})")));
 
             return new XbimCurvesAndPoints(_curves.ToArray(), _points.ToArray());
         }
@@ -112,7 +121,11 @@ namespace Xbim.ModelGeometry.Scene
                     return;
 
                 case IIfcIndexedPolyCurve indexedPolyCurve:
-                    AddCurve(target, indexedPolyCurve, ReadIndexedPolyCurve(indexedPolyCurve, out var indexedIs3D), indexedIs3D, transform);
+                    var indexedPoints = ReadIndexedPolyCurve(indexedPolyCurve, out var indexedIs3D, out var hasArcs);
+                    if (hasArcs)
+                        SkipUnsupportedCurve(target, indexedPolyCurve, "IfcIndexedPolyCurve with arc segments", indexedIs3D);
+                    else
+                        AddCurve(target, indexedPolyCurve, indexedPoints, indexedIs3D, transform);
                     return;
 
                 case IIfcCartesianPoint cartesianPoint:
@@ -122,8 +135,7 @@ namespace Xbim.ModelGeometry.Scene
                     return;
 
                 case IIfcCurve curve:
-                    _logger.LogDebug("Skipping unsupported curve type {curveType} #{entityLabel} in product #{productLabel}",
-                        curve.ExpressType.ExpressName, curve.EntityLabel, target.ProductLabel);
+                    SkipUnsupportedCurve(target, curve, curve.ExpressType.ExpressName, Is3D(curve));
                     return;
 
                 default:
@@ -155,6 +167,37 @@ namespace Xbim.ModelGeometry.Scene
 
             foreach (var item in items)
                 CollectItem(target, item, combined, depth + 1);
+        }
+
+        /// <summary>
+        /// Logs each skipped curve at Trace level, and counts the 3D ones for a single Debug summary.
+        /// 2D curves are plan geometry (such as a wall axis or a space footprint) whose height comes only from the placement.
+        /// </summary>
+        private void SkipUnsupportedCurve(Target target, IIfcCurve curve, string curveType, bool is3D)
+        {
+            _logger.LogTrace("Skipping unsupported {dimension} curve {curveType} #{entityLabel} in product #{productLabel}",
+                is3D ? "3D" : "2D", curveType, curve.EntityLabel, target.ProductLabel);
+
+            if (is3D)
+                _skipped3DCurves[curveType] = _skipped3DCurves.TryGetValue(curveType, out var count) ? count + 1 : 1;
+        }
+
+        /// <summary>
+        /// The curve's dimension as IFC derives it, e.g. from the basis curve, the first segment or the position.
+        /// A curve whose dimension cannot be derived, as in a malformed model, counts as 3D so it is still reported.
+        /// </summary>
+        private bool Is3D(IIfcCurve curve)
+        {
+            try
+            {
+                return curve.Dim != 2;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogTrace(ex, "Could not derive the dimension of {curveType} #{entityLabel}",
+                    curve.ExpressType.ExpressName, curve.EntityLabel);
+                return true;
+            }
         }
 
         private void AddCurve(Target target, IIfcCurve curve, List<XbimPoint3D>? points, bool is3D, XbimMatrix3D transform)
@@ -192,12 +235,14 @@ namespace Xbim.ModelGeometry.Scene
         }
 
         /// <summary>
-        /// Reads an <c>IfcIndexedPolyCurve</c> made of straight segments. Curves with arc segments are skipped for now.
+        /// Reads an <c>IfcIndexedPolyCurve</c> made of straight segments. Curves with arc segments are not supported yet:
+        /// they return <c>null</c> with <paramref name="hasArcs"/> set.
         /// <paramref name="is3D"/> is <c>true</c> only when every coordinate has a Z value.
         /// </summary>
-        private List<XbimPoint3D>? ReadIndexedPolyCurve(IIfcIndexedPolyCurve curve, out bool is3D)
+        private List<XbimPoint3D>? ReadIndexedPolyCurve(IIfcIndexedPolyCurve curve, out bool is3D, out bool hasArcs)
         {
             is3D = true;
+            hasArcs = false;
             var coordinates = curve.Points switch
             {
                 IIfcCartesianPointList2D list2D => list2D.CoordList,
@@ -229,8 +274,7 @@ namespace Xbim.ModelGeometry.Scene
             {
                 if (segment is not IfcLineIndex lineIndex)
                 {
-                    _logger.LogDebug("Skipping IfcIndexedPolyCurve #{entityLabel}: segment type {segmentType} is not supported",
-                        curve.EntityLabel, segment.GetType().Name);
+                    hasArcs = true;
                     return null;
                 }
 
