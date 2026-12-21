@@ -66,7 +66,7 @@ namespace Xbim.Geometry.Engine.Tests
             const double o = OuterSize / 2;
             const double i = InnerSize / 2;
 
-            // A square with a square hole, written like a hollow section exported from Vectorworks.
+            // A square with a square hole, written as one keyhole polyline, as some exporters do.
             double[][] coordinates =
             {
                 new[] { 0, -i }, new[] { -i, -i }, new[] { -i, i }, new[] { i, i }, new[] { i, -i }, new[] { 0, -i }, // inner loop, clockwise
